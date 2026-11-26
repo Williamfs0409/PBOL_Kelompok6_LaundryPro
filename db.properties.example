@@ -1,0 +1,5 @@
+# Salin file ini menjadi db.properties lalu sesuaikan dengan PostgreSQL lokal.
+db.url=jdbc:postgresql://localhost:5432/laundrypro
+db.user=postgres
+db.password=ganti_dengan_password_lokal
+
