@@ -1,0 +1,15 @@
+# Local database credentials
+db.properties
+
+# Java build output
+*.class
+out/
+bin/
+target/
+
+# IDE metadata
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
