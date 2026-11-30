@@ -30,6 +30,9 @@ public class MainFrame extends JFrame {
     private final CardLayout cardLayout;
     private final JPanel contentPanel;
     private final DashboardPanel dashboardPanel;
+    private final PelangganPanel pelangganPanel;
+    private final LayananPanel layananPanel;
+    private final KaryawanPanel karyawanPanel;
 
     private JButton btnDashboard;
     private JButton btnPelanggan;
@@ -44,6 +47,9 @@ public class MainFrame extends JFrame {
         this.cardLayout = new CardLayout();
         this.contentPanel = new JPanel(cardLayout);
         this.dashboardPanel = new DashboardPanel(currentUser);
+        this.pelangganPanel = new PelangganPanel();
+        this.layananPanel = new LayananPanel();
+        this.karyawanPanel = new KaryawanPanel();
 
         initWindow();
         initLayout();
@@ -64,9 +70,9 @@ public class MainFrame extends JFrame {
 
         contentPanel.setBackground(UIStyle.BG_MAIN);
         contentPanel.add(dashboardPanel, CARD_DASHBOARD);
-        contentPanel.add(createPlaceholderPanel("Data Pelanggan", "Modul CRUD pelanggan siap diintegrasikan di Tahap 6."), CARD_PELANGGAN);
-        contentPanel.add(createPlaceholderPanel("Master Layanan", "Modul CRUD layanan Reguler & Express (khusus ADMIN)."), CARD_LAYANAN);
-        contentPanel.add(createPlaceholderPanel("Data Karyawan", "Modul CRUD data karyawan operasional (khusus ADMIN)."), CARD_KARYAWAN);
+        contentPanel.add(pelangganPanel, CARD_PELANGGAN);
+        contentPanel.add(layananPanel, CARD_LAYANAN);
+        contentPanel.add(karyawanPanel, CARD_KARYAWAN);
         contentPanel.add(createPlaceholderPanel("Transaksi Pesanan", "Modul pembuatan pesanan & detail item laundry."), CARD_PESANAN);
         contentPanel.add(createPlaceholderPanel("Pembayaran", "Modul pencatatan pembayaran & status lunas."), CARD_PEMBAYARAN);
         contentPanel.add(createPlaceholderPanel("Laporan & Ekspor", "Modul filter laporan transaksi & ekspor CSV/TXT."), CARD_LAPORAN);
@@ -106,9 +112,18 @@ public class MainFrame extends JFrame {
             dashboardPanel.refreshData();
             navigateTo(CARD_DASHBOARD, btnDashboard);
         });
-        btnPelanggan.addActionListener(e -> navigateTo(CARD_PELANGGAN, btnPelanggan));
-        btnLayanan.addActionListener(e -> navigateTo(CARD_LAYANAN, btnLayanan));
-        btnKaryawan.addActionListener(e -> navigateTo(CARD_KARYAWAN, btnKaryawan));
+        btnPelanggan.addActionListener(e -> {
+            pelangganPanel.refreshData();
+            navigateTo(CARD_PELANGGAN, btnPelanggan);
+        });
+        btnLayanan.addActionListener(e -> {
+            layananPanel.refreshData();
+            navigateTo(CARD_LAYANAN, btnLayanan);
+        });
+        btnKaryawan.addActionListener(e -> {
+            karyawanPanel.refreshData();
+            navigateTo(CARD_KARYAWAN, btnKaryawan);
+        });
         btnPesanan.addActionListener(e -> navigateTo(CARD_PESANAN, btnPesanan));
         btnPembayaran.addActionListener(e -> navigateTo(CARD_PEMBAYARAN, btnPembayaran));
         btnLaporan.addActionListener(e -> navigateTo(CARD_LAPORAN, btnLaporan));
