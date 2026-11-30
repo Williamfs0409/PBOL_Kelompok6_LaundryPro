@@ -1,10 +1,11 @@
--- Akun awal dibuat tanpa kredensial aktif. Setelah aplikasi dikompilasi,
--- jalankan PasswordSetup untuk menetapkan password hash lokal bagi setiap akun.
+-- Akun demo publik: admin/admin123 dan kasir/kasir123.
+-- Password disimpan sebagai PBKDF2-HMAC-SHA256 hash, bukan teks biasa.
+-- Jalankan ulang seed untuk mengatur ulang password akun demo.
 
 INSERT INTO users (id_user, username, password, nama_lengkap, role) VALUES
-    (1, 'admin', '!SET_PASSWORD_LOCALLY!', 'Ayu Pratama', 'ADMIN'),
-    (2, 'kasir', '!SET_PASSWORD_LOCALLY!', 'Bima Saputra', 'KASIR')
-ON CONFLICT (id_user) DO NOTHING;
+    (1, 'admin', 'pbkdf2-sha256$600000$WFdh85m1uCfYlBNG7aicdg==$FmBwvpUkhg8OQE40rhGQkZLWBcN1K99pXpLtxD04J10=', 'Ayu Pratama', 'ADMIN'),
+    (2, 'kasir', 'pbkdf2-sha256$600000$JCBNuoDZTX/nVj7b+kNhwA==$OLA4lADY3/9OPVrr6G/b+Vz1Ik+yQXk39z8ksc+ka1E=', 'Bima Saputra', 'KASIR')
+ON CONFLICT (id_user) DO UPDATE SET password = EXCLUDED.password;
 
 INSERT INTO pelanggan (id_pelanggan, nama, no_hp, alamat) VALUES
     (1, 'Andi Wijaya', '081234560101', 'Jl. Melati No. 12, Bandung'),

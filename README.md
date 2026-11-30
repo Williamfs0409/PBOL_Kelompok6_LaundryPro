@@ -56,6 +56,7 @@ PBOL_Kelompok6_LaundryPro/
 │   ├── schema.sql       # DDL 7 tabel, 6 foreign key, dan CHECK constraint
 │   └── seed.sql         # Data awal user, pelanggan, layanan, karyawan, pesanan, pembayaran
 ├── lib/                 # Tempatkan driver PostgreSQL JDBC (.jar) di sini
+│   └── .gitkeep
 ├── db.properties.example
 ├── .gitignore
 └── README.md
@@ -83,23 +84,26 @@ PBOL_Kelompok6_LaundryPro/
 
 ## Cara Menjalankan Aplikasi
 
-1. Unduh driver **PostgreSQL JDBC** (misalnya `postgresql-42.7.4.jar`) dan simpan ke dalam folder `lib/`.
-2. Buka terminal (PowerShell) di root folder proyek `PBOL_Kelompok6_LaundryPro/`, lalu compile seluruh source code:
+1. Pastikan PostgreSQL aktif, database `laundrypro` sudah berisi `schema.sql` dan `seed.sql`, serta `db.properties` sudah dibuat dari template.
+2. Unduh PostgreSQL JDBC driver dan letakkan JAR-nya di folder `lib/`.
+3. Buka PowerShell di folder utama repo lalu jalankan:
    ```powershell
-   New-Item -ItemType Directory -Force out | Out-Null
-   $sources = Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-   javac -encoding UTF-8 -cp "lib/*" -d out $sources
+   .\run-demo.ps1
    ```
-3. Tetapkan password lokal untuk kedua akun seed. Utilitas meminta password dua kali tanpa menampilkannya dan menyimpan PBKDF2 hash; akun seed belum bisa login sebelum langkah ini:
-   ```powershell
-   java -cp "out;lib/*" com.laundrypro.util.PasswordSetup admin
-   java -cp "out;lib/*" com.laundrypro.util.PasswordSetup kasir
-   ```
-4. Jalankan aplikasi:
-   ```powershell
-   java -cp "out;lib/*" com.laundrypro.Main
-   ```
-   *(Pada Linux/macOS, ganti pemisah classpath `;` menjadi `:`.)*
+   Script akan memeriksa konfigurasi lokal dan JAR driver, mengompilasi source ke `out/`, lalu membuka aplikasi.
+
+---
+
+## Akun Demo
+
+Seed menyediakan akun berikut untuk demonstrasi. Kredensial ini memang dipublikasikan bersama repo publik dan hanya untuk penggunaan demo:
+
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Kasir | `kasir` | `kasir123` |
+
+Password disimpan sebagai PBKDF2-HMAC-SHA256 hash. Menjalankan ulang `database/seed.sql` mengatur ulang password kedua akun ke kredensial demo di atas. Untuk menggantinya secara lokal, kompilasi aplikasi lalu jalankan `PasswordSetup <username>` dari terminal; password dimasukkan secara tersembunyi.
 
 ---
 
