@@ -27,11 +27,12 @@ Aplikasi desktop **Java Swing** berbasis **PostgreSQL (JDBC murni)** untuk penge
 
 | No | Anggota | Role |
 | :---: | :--- | :--- |
-| 1 | Anggota 1 *(lengkapi nama)* | Database & Config Architect |
-| 2 | Anggota 2 *(lengkapi nama)* | Model & Exception Engineer |
-| 3 | Anggota 3 *(lengkapi nama)* | DAO & JDBC Engineer |
-| 4 | Anggota 4 *(lengkapi nama)* | Service & UI Shell Engineer |
-| 5 | **Naufal Dzaki (`@~NaufalDzaki_128_TI`)** | Frontend Developer + Quality Assurance |
+| 1 | William Fransisco Sihotang  | Project Manager + Quality Assurance |
+| 2 | Yabesh Day Siahaan | Database Engineer + System Analyst |
+| 3 |Ray Nathan | Frontend Developer |
+| 4 | Chyntia Rachel Anandita Hutabarat| Service & UI Shell Engineer |
+| 5 | NaufalDzaki | Frontend Developer |
+| 6 | Jona Vebrian Gultom | Frontend Developer + UI/UX Designer |
 
 ---
 
