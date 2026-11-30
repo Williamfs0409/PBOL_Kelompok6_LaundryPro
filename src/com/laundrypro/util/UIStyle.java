@@ -7,10 +7,17 @@ import java.awt.Dimension;
 import java.awt.Font;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JSpinner;
+import javax.swing.JTable;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
 import javax.swing.border.Border;
+import javax.swing.table.JTableHeader;
 
 public final class UIStyle {
     // Palet warna konsisten LaundryPro
@@ -57,15 +64,79 @@ public final class UIStyle {
     }
 
     public static JButton createPrimaryButton(String text) {
+        return createFilledButton(text, PRIMARY, 120);
+    }
+
+    public static JButton createAccentButton(String text) {
+        return createFilledButton(text, ACCENT, 120);
+    }
+
+    public static JButton createDangerButton(String text) {
+        return createFilledButton(text, DANGER, 120);
+    }
+
+    private static JButton createFilledButton(String text, Color bgColor, int width) {
         JButton btn = new JButton(text);
         btn.setFont(FONT_BOLD);
         btn.setForeground(Color.WHITE);
-        btn.setBackground(PRIMARY);
+        btn.setBackground(bgColor);
         btn.setFocusPainted(false);
         btn.setBorderPainted(false);
+        btn.setOpaque(true);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        btn.setPreferredSize(new Dimension(140, 38));
+        btn.setPreferredSize(new Dimension(width, 38));
         return btn;
+    }
+
+    public static void styleComboBox(JComboBox<?> comboBox) {
+        comboBox.setFont(FONT_BODY);
+        comboBox.setForeground(TEXT_DARK);
+        comboBox.setBackground(Color.WHITE);
+        comboBox.setPreferredSize(new Dimension(260, 38));
+    }
+
+    public static void styleSpinner(JSpinner spinner) {
+        spinner.setFont(FONT_BODY);
+        spinner.setPreferredSize(new Dimension(260, 38));
+        if (spinner.getEditor() instanceof JSpinner.DefaultEditor editor) {
+            editor.getTextField().setFont(FONT_BODY);
+            editor.getTextField().setForeground(TEXT_DARK);
+            editor.getTextField().setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
+        }
+    }
+
+    public static void styleTextArea(JTextArea area) {
+        area.setFont(FONT_BODY);
+        area.setForeground(TEXT_DARK);
+        area.setBackground(Color.WHITE);
+        area.setLineWrap(true);
+        area.setWrapStyleWord(true);
+        area.setBorder(BorderFactory.createEmptyBorder(8, 10, 8, 10));
+    }
+
+    public static void styleTable(JTable table) {
+        table.setFont(FONT_BODY);
+        table.setForeground(TEXT_DARK);
+        table.setBackground(Color.WHITE);
+        table.setRowHeight(32);
+        table.setGridColor(BORDER_LIGHT);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setSelectionBackground(new Color(219, 234, 254));
+        table.setSelectionForeground(TEXT_DARK);
+        table.setShowVerticalLines(false);
+        table.setFillsViewportHeight(true);
+
+        JTableHeader header = table.getTableHeader();
+        header.setFont(FONT_BOLD);
+        header.setBackground(BG_MAIN);
+        header.setForeground(TEXT_DARK);
+        header.setReorderingAllowed(false);
+        header.setPreferredSize(new Dimension(header.getPreferredSize().width, 36));
+    }
+
+    public static void styleScrollPane(JScrollPane scrollPane) {
+        scrollPane.setBorder(BorderFactory.createLineBorder(BORDER_LIGHT, 1));
+        scrollPane.getViewport().setBackground(Color.WHITE);
     }
 
     public static JButton createSecondaryButton(String text) {
