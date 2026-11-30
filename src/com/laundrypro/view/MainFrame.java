@@ -13,6 +13,9 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JMenu;
+import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -33,6 +36,8 @@ public class MainFrame extends JFrame {
     private final PelangganPanel pelangganPanel;
     private final LayananPanel layananPanel;
     private final KaryawanPanel karyawanPanel;
+    private final TransaksiPanel transaksiPanel;
+    private final LaporanPanel laporanPanel;
 
     private JButton btnDashboard;
     private JButton btnPelanggan;
@@ -50,8 +55,11 @@ public class MainFrame extends JFrame {
         this.pelangganPanel = new PelangganPanel();
         this.layananPanel = new LayananPanel();
         this.karyawanPanel = new KaryawanPanel();
+        this.transaksiPanel = new TransaksiPanel(currentUser);
+        this.laporanPanel = new LaporanPanel();
 
         initWindow();
+        initMenuBar();
         initLayout();
         navigateTo(CARD_DASHBOARD, btnDashboard);
     }
@@ -73,9 +81,8 @@ public class MainFrame extends JFrame {
         contentPanel.add(pelangganPanel, CARD_PELANGGAN);
         contentPanel.add(layananPanel, CARD_LAYANAN);
         contentPanel.add(karyawanPanel, CARD_KARYAWAN);
-        contentPanel.add(createPlaceholderPanel("Transaksi Pesanan", "Modul pembuatan pesanan & detail item laundry."), CARD_PESANAN);
-        contentPanel.add(createPlaceholderPanel("Pembayaran", "Modul pencatatan pembayaran & status lunas."), CARD_PEMBAYARAN);
-        contentPanel.add(createPlaceholderPanel("Laporan & Ekspor", "Modul filter laporan transaksi & ekspor CSV/TXT."), CARD_LAPORAN);
+        contentPanel.add(transaksiPanel, CARD_PESANAN);
+        contentPanel.add(laporanPanel, CARD_LAPORAN);
 
         add(contentPanel, BorderLayout.CENTER);
     }
@@ -124,9 +131,18 @@ public class MainFrame extends JFrame {
             karyawanPanel.refreshData();
             navigateTo(CARD_KARYAWAN, btnKaryawan);
         });
-        btnPesanan.addActionListener(e -> navigateTo(CARD_PESANAN, btnPesanan));
-        btnPembayaran.addActionListener(e -> navigateTo(CARD_PEMBAYARAN, btnPembayaran));
-        btnLaporan.addActionListener(e -> navigateTo(CARD_LAPORAN, btnLaporan));
+        btnPesanan.addActionListener(e -> {
+            transaksiPanel.showBuatPesananTab();
+            navigateTo(CARD_PESANAN, btnPesanan);
+        });
+        btnPembayaran.addActionListener(e -> {
+            transaksiPanel.showDaftarPesananTab();
+            navigateTo(CARD_PESANAN, btnPembayaran);
+        });
+        btnLaporan.addActionListener(e -> {
+            laporanPanel.refreshData();
+            navigateTo(CARD_LAPORAN, btnLaporan);
+        });
 
         boolean isAdmin = AppConstants.ROLE_ADMIN.equals(currentUser.getRole());
 
@@ -173,24 +189,43 @@ public class MainFrame extends JFrame {
         );
     }
 
-    private JPanel createPlaceholderPanel(String title, String description) {
-        JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.setBackground(UIStyle.BG_MAIN);
-        wrapper.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+    private void initMenuBar() {
+        JMenuBar menuBar = new JMenuBar();
 
-        JPanel card = UIStyle.createCardPanel();
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        JMenu menuNavigasi = new JMenu("Navigasi");
+        JMenuItem miDashboard = new JMenuItem("Dashboard");
+        miDashboard.addActionListener(e -> btnDashboard.doClick());
+        JMenuItem miPelanggan = new JMenuItem("Data Pelanggan");
+        miPelanggan.addActionListener(e -> btnPelanggan.doClick());
+        JMenuItem miPesanan = new JMenuItem("Transaksi Pesanan");
+        miPesanan.addActionListener(e -> btnPesanan.doClick());
+        JMenuItem miLaporan = new JMenuItem("Laporan & Ekspor");
+        miLaporan.addActionListener(e -> btnLaporan.doClick());
 
-        JLabel lblTitle = UIStyle.createLabel(title, UIStyle.FONT_TITLE, UIStyle.TEXT_DARK);
-        JLabel lblDesc = UIStyle.createLabel(description, UIStyle.FONT_BODY, UIStyle.TEXT_MUTED);
-        UIStyle.alignLeft(lblTitle, lblDesc);
+        menuNavigasi.add(miDashboard);
+        menuNavigasi.add(miPelanggan);
+        menuNavigasi.add(miPesanan);
+        menuNavigasi.add(miLaporan);
 
-        card.add(lblTitle);
-        card.add(Box.createVerticalStrut(8));
-        card.add(lblDesc);
+        JMenu menuAkun = new JMenu("Akun");
+        JMenuItem miLogout = new JMenuItem("Logout");
+        miLogout.addActionListener(e -> handleLogout());
+        menuAkun.add(miLogout);
 
-        wrapper.add(card, BorderLayout.NORTH);
-        return wrapper;
+        JMenu menuBantuan = new JMenu("Bantuan");
+        JMenuItem miTentang = new JMenuItem("Tentang LaundryPro");
+        miTentang.addActionListener(e -> JOptionPane.showMessageDialog(
+                this,
+                "LaundryPro — Sistem Manajemen Laundry\nRole Aktif: " + currentUser.getRole(),
+                "Tentang Aplikasi",
+                JOptionPane.INFORMATION_MESSAGE
+        ));
+        menuBantuan.add(miTentang);
+
+        menuBar.add(menuNavigasi);
+        menuBar.add(menuAkun);
+        menuBar.add(menuBantuan);
+        setJMenuBar(menuBar);
     }
 
     private void handleLogout() {
