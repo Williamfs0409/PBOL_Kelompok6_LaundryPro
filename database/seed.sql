@@ -1,5 +1,5 @@
--- Akun awal dibuat tanpa kredensial aktif. Ganti nilai penanda password secara lokal
--- dengan hash password sebelum akun dipakai untuk login.
+-- Akun awal dibuat tanpa kredensial aktif. Setelah aplikasi dikompilasi,
+-- jalankan PasswordSetup untuk menetapkan password hash lokal bagi setiap akun.
 
 INSERT INTO users (id_user, username, password, nama_lengkap, role) VALUES
     (1, 'admin', '!SET_PASSWORD_LOCALLY!', 'Ayu Pratama', 'ADMIN'),

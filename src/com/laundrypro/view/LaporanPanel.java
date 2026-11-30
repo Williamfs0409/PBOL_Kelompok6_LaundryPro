@@ -1,5 +1,6 @@
 package com.laundrypro.view;
 
+import com.laundrypro.model.Pembayaran;
 import com.laundrypro.model.Pesanan;
 import com.laundrypro.service.LaporanService;
 import com.laundrypro.util.AppConstants;
@@ -47,12 +48,12 @@ public class LaporanPanel extends JPanel {
     private static final int TOMBOL_HEIGHT = 38;
     private static final int TOMBOL_PADDING_X = 18;
     private static final String[] KOLOM_LAPORAN = {
-            "Kode Nota", "Pelanggan", "Karyawan", "Tanggal Masuk",
-            "Estimasi Selesai", "Status", "Total Biaya"
+            "ID Bayar", "Kode Nota", "Pelanggan", "Tanggal Bayar",
+            "Metode Bayar", "Jumlah Bayar", "Status Pesanan"
     };
 
     private final LaporanService laporanService;
-    private List<Pesanan> daftarPesananTerfilter = new ArrayList<>();
+    private List<Pembayaran> daftarPembayaranTerfilter = new ArrayList<>();
 
     private JCheckBox chkFilterTanggal;
     private JSpinner spnTanggalMulai;
@@ -87,7 +88,7 @@ public class LaporanPanel extends JPanel {
     private JPanel createHeaderPanel() {
         JPanel header = new JPanel(new BorderLayout(0, 12));
         header.setOpaque(false);
-        header.add(UIStyle.createLabel("Riwayat & Laporan Pendapatan", UIStyle.FONT_TITLE, UIStyle.TEXT_DARK),
+        header.add(UIStyle.createLabel("Laporan Pendapatan", UIStyle.FONT_TITLE, UIStyle.TEXT_DARK),
                 BorderLayout.NORTH);
         header.add(createFilterCard(), BorderLayout.CENTER);
         return header;
@@ -186,7 +187,7 @@ public class LaporanPanel extends JPanel {
     private JPanel createCenterContent() {
         JPanel card = UIStyle.createCardPanel();
         card.setLayout(new BorderLayout(0, 10));
-        card.add(UIStyle.createLabel("Riwayat Pesanan Terfilter", UIStyle.FONT_SUBTITLE, UIStyle.TEXT_DARK),
+        card.add(UIStyle.createLabel("Pembayaran Terfilter", UIStyle.FONT_SUBTITLE, UIStyle.TEXT_DARK),
                 BorderLayout.NORTH);
 
         tableModel = new DefaultTableModel(KOLOM_LAPORAN, 0) {
@@ -210,7 +211,7 @@ public class LaporanPanel extends JPanel {
 
         JPanel summaryPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 24, 4));
         summaryPanel.setOpaque(false);
-        lblJumlahTransaksi = UIStyle.createLabel("Jumlah Pesanan: 0", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK);
+        lblJumlahTransaksi = UIStyle.createLabel("Jumlah Pembayaran: 0", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK);
         lblTotalPendapatan = UIStyle.createLabel("Total Pendapatan: " + FormatUtil.formatRupiah(BigDecimal.ZERO),
                 UIStyle.FONT_SUBTITLE, UIStyle.SUCCESS);
         summaryPanel.add(lblJumlahTransaksi);
@@ -257,25 +258,11 @@ public class LaporanPanel extends JPanel {
         String jenisLayanan = getOptionalComboValue(cmbJenisLayanan);
 
         try {
-            daftarPesananTerfilter = laporanService.getRiwayatPesananTerfilter(
+            daftarPembayaranTerfilter = laporanService.getRiwayatPembayaranTerfilter(
                     tglMulai, tglSelesai, status, jenisLayanan);
-            BigDecimal totalPendapatan = laporanService.hitungTotalPendapatanTerfilter(
-                    tglMulai, tglSelesai, status, jenisLayanan);
-
-            tableModel.setRowCount(0);
-            for (Pesanan p : daftarPesananTerfilter) {
-                tableModel.addRow(new Object[] {
-                        p.getKodeNota(),
-                        p.getPelanggan() != null ? p.getPelanggan().getNama() : "-",
-                        p.getKaryawan() != null ? p.getKaryawan().getNama() : "-",
-                        FormatUtil.formatTanggal(p.getTanggalMasuk()),
-                        FormatUtil.formatTanggal(p.getEstimasiSelesai()),
-                        p.getStatus(),
-                        FormatUtil.formatRupiah(p.getTotalBiaya())
-                });
-            }
-
-            lblJumlahTransaksi.setText("Jumlah Pesanan: " + daftarPesananTerfilter.size());
+            BigDecimal totalPendapatan = laporanService.hitungTotalPembayaran(daftarPembayaranTerfilter);
+            tampilkanPembayaranTerfilter();
+            lblJumlahTransaksi.setText("Jumlah Pembayaran: " + daftarPembayaranTerfilter.size());
             lblTotalPendapatan.setText("Total Pendapatan: " + FormatUtil.formatRupiah(totalPendapatan));
         } catch (SQLException ex) {
             JOptionPane.showMessageDialog(this,
@@ -284,8 +271,25 @@ public class LaporanPanel extends JPanel {
         }
     }
 
+    private void tampilkanPembayaranTerfilter() {
+        tableModel.setRowCount(0);
+        for (Pembayaran pembayaran : daftarPembayaranTerfilter) {
+            Pesanan pesanan = pembayaran.getPesanan();
+            tableModel.addRow(new Object[] {
+                    pembayaran.getIdPembayaran(),
+                    pesanan != null ? pesanan.getKodeNota() : "-",
+                    pesanan != null && pesanan.getPelanggan() != null
+                            ? pesanan.getPelanggan().getNama() : "-",
+                    FormatUtil.formatTanggal(pembayaran.getTanggalBayar()),
+                    pembayaran.getMetodeBayar(),
+                    FormatUtil.formatRupiah(pembayaran.getJumlahBayar()),
+                    pesanan != null ? pesanan.getStatus() : "-"
+            });
+        }
+    }
+
     private void handleEkspor(Exportable exporter, String extension, String description) {
-        if (daftarPesananTerfilter.isEmpty()) {
+        if (daftarPembayaranTerfilter.isEmpty()) {
             JOptionPane.showMessageDialog(this,
                     "Tidak ada data untuk diekspor.",
                     "Informasi", JOptionPane.INFORMATION_MESSAGE);
@@ -307,7 +311,7 @@ public class LaporanPanel extends JPanel {
         }
 
         try {
-            laporanService.eksporLaporanPesanan(exporter, daftarPesananTerfilter, target);
+            laporanService.eksporLaporanPembayaran(exporter, daftarPembayaranTerfilter, target);
             JOptionPane.showMessageDialog(this,
                     "Laporan berhasil diekspor ke:\n" + target.getAbsolutePath(),
                     "Ekspor Berhasil", JOptionPane.INFORMATION_MESSAGE);

@@ -6,7 +6,7 @@ Aplikasi desktop **Java Swing** berbasis **PostgreSQL (JDBC murni)** untuk penge
 
 ## Fitur Utama (F01–F12)
 
-- **F01** Login/logout & pembatasan hak akses role (`ADMIN` akses penuh; `KASIR` akses Dashboard, Pelanggan, Transaksi, Pembayaran, dan Laporan/Riwayat).
+- **F01** Login/logout & pembatasan hak akses role (`ADMIN` akses penuh; `KASIR` akses Dashboard, Transaksi, Pembayaran, dan Riwayat; laporan pendapatan dan ekspor hanya untuk `ADMIN`).
 - **F02** Dashboard ringkasan real-time langsung dari database (total pelanggan, pesanan aktif, pesanan selesai, total pendapatan).
 - **F03** CRUD + pencarian data Pelanggan.
 - **F04** CRUD + pencarian data Layanan (`REGULER` & `EXPRESS`, khusus `ADMIN`).
@@ -49,9 +49,9 @@ PBOL_Kelompok6_LaundryPro/
 │   ├── dao/             # UserDao, PelangganDao, LayananDao, KaryawanDao, PesananDao, DetailPesananDao, PembayaranDao
 │   ├── service/         # AuthService, PelangganService, LayananService, KaryawanService,
 │   │                    # PesananService, PembayaranService, LaporanService
-│   ├── util/            # AppConstants, FormatUtil, UIStyle, Exportable, CsvExporter, TxtExporter
+│   ├── util/            # AppConstants, FormatUtil, UIStyle, PasswordUtil, PasswordSetup, Exportable, CsvExporter, TxtExporter
 │   └── view/            # LoginFrame, MainFrame, DashboardPanel, PelangganPanel, LayananPanel,
-│                        # KaryawanPanel, TransaksiPanel, LaporanPanel
+│                        # KaryawanPanel, TransaksiPanel, RiwayatPanel (KASIR), LaporanPanel (ADMIN)
 ├── database/
 │   ├── schema.sql       # DDL 7 tabel, 6 foreign key, dan CHECK constraint
 │   └── seed.sql         # Data awal user, pelanggan, layanan, karyawan, pesanan, pembayaran
@@ -72,12 +72,7 @@ PBOL_Kelompok6_LaundryPro/
 2. Jalankan DDL dan data awal secara berurutan pada database `laundrypro`:
    - `database/schema.sql`
    - `database/seed.sql`
-3. Set password akun awal (`admin` dan `kasir`) pada tabel `users` karena `seed.sql` menggunakan placeholder `!SET_PASSWORD_LOCALLY!`:
-   ```sql
-   UPDATE users SET password = 'password_admin_anda' WHERE username = 'admin';
-   UPDATE users SET password = 'password_kasir_anda' WHERE username = 'kasir';
-   ```
-4. Salin `db.properties.example` menjadi `db.properties` di root folder proyek, lalu isi kredensial lokal:
+3. Salin `db.properties.example` menjadi `db.properties` di root folder proyek, lalu isi kredensial lokal:
    ```properties
    db.url=jdbc:postgresql://localhost:5432/laundrypro
    db.user=postgres
@@ -91,9 +86,16 @@ PBOL_Kelompok6_LaundryPro/
 1. Unduh driver **PostgreSQL JDBC** (misalnya `postgresql-42.7.4.jar`) dan simpan ke dalam folder `lib/`.
 2. Buka terminal (PowerShell) di root folder proyek `PBOL_Kelompok6_LaundryPro/`, lalu compile seluruh source code:
    ```powershell
-   javac -cp "lib/*" -d out (Get-ChildItem -Recurse -Filter *.java src | ForEach-Object FullName)
+   New-Item -ItemType Directory -Force out | Out-Null
+   $sources = Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+   javac -encoding UTF-8 -cp "lib/*" -d out $sources
    ```
-3. Jalankan aplikasi:
+3. Tetapkan password lokal untuk kedua akun seed. Utilitas meminta password dua kali tanpa menampilkannya dan menyimpan PBKDF2 hash; akun seed belum bisa login sebelum langkah ini:
+   ```powershell
+   java -cp "out;lib/*" com.laundrypro.util.PasswordSetup admin
+   java -cp "out;lib/*" com.laundrypro.util.PasswordSetup kasir
+   ```
+4. Jalankan aplikasi:
    ```powershell
    java -cp "out;lib/*" com.laundrypro.Main
    ```
@@ -105,9 +107,9 @@ PBOL_Kelompok6_LaundryPro/
 
 | ID | Skenario Uji | Langkah Uji | Hasil yang Diharapkan |
 | :---: | :--- | :--- | :--- |
-| **QA-01** | **Pembatasan Hak Akses Role (`KASIR` vs `ADMIN`)** | Login menggunakan akun `kasir`, lalu periksa menu sidebar. | Menu **Master Layanan** dan **Data Karyawan** tidak ditampilkan untuk `KASIR`, sedangkan `ADMIN` melihat seluruh menu. |
+| **QA-01** | **Pembatasan Hak Akses Role (`KASIR` vs `ADMIN`)** | Login menggunakan akun `kasir`, lalu periksa menu sidebar. | Menu **Data Pelanggan**, **Master Layanan**, **Data Karyawan**, dan **Laporan Pendapatan/Ekspor** disembunyikan untuk `KASIR`; `KASIR` hanya melihat Dashboard, Transaksi, Pembayaran, dan Riwayat. |
 | **QA-02** | **Kasus Gagal: Berat Cucian Tidak Valid (`BeratTidakValidException`)** | Di tab **Buat Pesanan Baru**, atur `JSpinner` berat ke `0` atau nilai negatif, lalu klik **Tambah Item**. | Sistem menolak input, melempar `BeratTidakValidException`, dan menampilkan pesan error lewat `JOptionPane`. |
 | **QA-03** | **Pembuatan Pesanan & Perhitungan Otomatis** | Pilih pelanggan, karyawan, layanan Reguler/Express, isi berat `> 0`, klik **Tambah Item**, lalu klik **Simpan Pesanan**. | Estimasi selesai dan total biaya terformat Rupiah (`Rp...`) tampil otomatis, pesanan tersimpan ke DB dengan status awal `DITERIMA` dan kode nota unik. |
 | **QA-04** | **Kasus Gagal: Transisi Status Belum Lunas (`TransisiStatusException`)** | Di tab **Daftar Pesanan Aktif**, klik kanan pesanan berstatus `SELESAI` yang sisa tagihannya belum `Rp0`, lalu pilih **Naikkan Status** ke `DIAMBIL`. | Sistem menolak transisi ke `DIAMBIL` karena pesanan belum lunas dan menampilkan pesan `TransisiStatusException` lewat `JOptionPane`. |
 | **QA-05** | **Kasus Gagal: Pembayaran Negatif / Melebihi Tagihan (`PembayaranTidakValidException`)** | Klik kanan baris pesanan -> **Catat Pembayaran**, masukkan nominal negatif atau nominal lebih besar dari sisa tagihan, lalu konfirmasi. | Sistem menolak pembayaran, melempar `PembayaranTidakValidException`, dan menampilkan pesan error via `JOptionPane`. |
-| **QA-06** | **Filter Riwayat & Ekspor CSV/TXT** | Buka menu **Laporan**, pilih filter status/jenis layanan/rentang tanggal, klik **Terapkan Filter**, lalu klik **Ekspor CSV** dan **Ekspor TXT**. | Tabel menampilkan data terfilter, Total Pendapatan terupdate dalam Rupiah, dan file `.csv`/`.txt` berhasil dibuat di lokasi pilihan `JFileChooser`. |
+| **QA-06** | **Filter Riwayat & Ekspor CSV/TXT** | Login sebagai `ADMIN`, buka **Laporan Pendapatan**, filter rentang tanggal/status/jenis layanan, lalu ekspor CSV/TXT. Login sebagai `KASIR` untuk mencoba filter **Riwayat Pesanan** yang read-only. | Tabel menampilkan data terfilter, Total Pendapatan terupdate dalam Rupiah, dan file `.csv`/`.txt` berhasil dibuat di lokasi pilihan `JFileChooser`. |

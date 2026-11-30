@@ -10,6 +10,7 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.sql.SQLException;
+import java.util.Arrays;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -99,7 +100,7 @@ public class LoginFrame extends JFrame {
 
     private void handleLogin() {
         String username = txtUsername.getText();
-        String password = new String(txtPassword.getPassword());
+        char[] password = txtPassword.getPassword();
 
         btnLogin.setEnabled(false);
         try {
@@ -126,6 +127,7 @@ public class LoginFrame extends JFrame {
                     JOptionPane.ERROR_MESSAGE
             );
         } finally {
+            Arrays.fill(password, Character.MIN_VALUE);
             btnLogin.setEnabled(true);
         }
     }

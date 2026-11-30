@@ -15,6 +15,7 @@ public final class AppConstants {
     public static final String METODE_KARTU = "KARTU";
 
     public static final int ID_MINIMUM = 0;
+    public static final int MIN_PASSWORD_LENGTH = 8;
     public static final int SKALA_MATA_UANG = 2;
     public static final int ESTIMASI_REGULER_JAM = 48;
     public static final int ESTIMASI_EXPRESS_JAM = 12;

@@ -28,6 +28,7 @@ public class MainFrame extends JFrame {
     public static final String CARD_PESANAN = "PESANAN";
     public static final String CARD_PEMBAYARAN = "PEMBAYARAN";
     public static final String CARD_LAPORAN = "LAPORAN";
+    public static final String CARD_RIWAYAT = "RIWAYAT";
 
     private final User currentUser;
     private final CardLayout cardLayout;
@@ -38,6 +39,7 @@ public class MainFrame extends JFrame {
     private final KaryawanPanel karyawanPanel;
     private final TransaksiPanel transaksiPanel;
     private final LaporanPanel laporanPanel;
+    private final RiwayatPanel riwayatPanel;
 
     private JButton btnDashboard;
     private JButton btnPelanggan;
@@ -46,21 +48,24 @@ public class MainFrame extends JFrame {
     private JButton btnPesanan;
     private JButton btnPembayaran;
     private JButton btnLaporan;
+    private JButton btnRiwayat;
 
     public MainFrame(User currentUser) {
         this.currentUser = currentUser;
+        boolean admin = AppConstants.ROLE_ADMIN.equals(currentUser.getRole());
         this.cardLayout = new CardLayout();
         this.contentPanel = new JPanel(cardLayout);
         this.dashboardPanel = new DashboardPanel(currentUser);
-        this.pelangganPanel = new PelangganPanel();
-        this.layananPanel = new LayananPanel();
-        this.karyawanPanel = new KaryawanPanel();
+        this.pelangganPanel = admin ? new PelangganPanel() : null;
+        this.layananPanel = admin ? new LayananPanel() : null;
+        this.karyawanPanel = admin ? new KaryawanPanel() : null;
         this.transaksiPanel = new TransaksiPanel(currentUser);
-        this.laporanPanel = new LaporanPanel();
+        this.laporanPanel = admin ? new LaporanPanel() : null;
+        this.riwayatPanel = admin ? null : new RiwayatPanel();
 
         initWindow();
-        initMenuBar();
         initLayout();
+        initMenuBar();
         navigateTo(CARD_DASHBOARD, btnDashboard);
     }
 
@@ -78,11 +83,15 @@ public class MainFrame extends JFrame {
 
         contentPanel.setBackground(UIStyle.BG_MAIN);
         contentPanel.add(dashboardPanel, CARD_DASHBOARD);
-        contentPanel.add(pelangganPanel, CARD_PELANGGAN);
-        contentPanel.add(layananPanel, CARD_LAYANAN);
-        contentPanel.add(karyawanPanel, CARD_KARYAWAN);
         contentPanel.add(transaksiPanel, CARD_PESANAN);
-        contentPanel.add(laporanPanel, CARD_LAPORAN);
+        if (isAdmin()) {
+            contentPanel.add(pelangganPanel, CARD_PELANGGAN);
+            contentPanel.add(layananPanel, CARD_LAYANAN);
+            contentPanel.add(karyawanPanel, CARD_KARYAWAN);
+            contentPanel.add(laporanPanel, CARD_LAPORAN);
+        } else {
+            contentPanel.add(riwayatPanel, CARD_RIWAYAT);
+        }
 
         add(contentPanel, BorderLayout.CENTER);
     }
@@ -93,86 +102,117 @@ public class MainFrame extends JFrame {
         sidebar.setBackground(UIStyle.SIDEBAR_BG);
         sidebar.setPreferredSize(new Dimension(240, 0));
         sidebar.setBorder(BorderFactory.createEmptyBorder(20, 14, 20, 14));
+        addSidebarBrand(sidebar);
+        createNavigationButtons();
+        addNavigationButtons(sidebar);
+        sidebar.add(Box.createVerticalGlue());
+        addLogoutButton(sidebar);
+        return sidebar;
+    }
 
-        JLabel lblLogo = UIStyle.createLabel("LaundryPro", UIStyle.FONT_TITLE, Color.WHITE);
-        JLabel lblRole = UIStyle.createLabel(
-                currentUser.getNamaLengkap() + " • " + currentUser.getRole(),
-                UIStyle.FONT_SMALL,
-                new Color(148, 163, 184)
-        );
-        UIStyle.alignLeft(lblLogo, lblRole);
-
-        sidebar.add(lblLogo);
+    private void addSidebarBrand(JPanel sidebar) {
+        JLabel logo = UIStyle.createLabel("LaundryPro", UIStyle.FONT_TITLE, Color.WHITE);
+        JLabel role = UIStyle.createLabel(currentUser.getNamaLengkap() + " • " + currentUser.getRole(),
+                UIStyle.FONT_SMALL, new Color(148, 163, 184));
+        UIStyle.alignLeft(logo, role);
+        sidebar.add(logo);
         sidebar.add(Box.createVerticalStrut(4));
-        sidebar.add(lblRole);
+        sidebar.add(role);
         sidebar.add(Box.createVerticalStrut(24));
+    }
 
+    private void createNavigationButtons() {
         btnDashboard = UIStyle.createSidebarButton("Dashboard");
         btnPelanggan = UIStyle.createSidebarButton("Data Pelanggan");
         btnLayanan = UIStyle.createSidebarButton("Master Layanan");
         btnKaryawan = UIStyle.createSidebarButton("Data Karyawan");
         btnPesanan = UIStyle.createSidebarButton("Transaksi Pesanan");
         btnPembayaran = UIStyle.createSidebarButton("Pembayaran");
-        btnLaporan = UIStyle.createSidebarButton("Laporan");
+        btnLaporan = UIStyle.createSidebarButton("Laporan Pendapatan");
+        btnRiwayat = UIStyle.createSidebarButton("Riwayat Pesanan");
+        bindNavigationActions();
+    }
 
-        btnDashboard.addActionListener(e -> {
-            dashboardPanel.refreshData();
-            navigateTo(CARD_DASHBOARD, btnDashboard);
-        });
-        btnPelanggan.addActionListener(e -> {
-            pelangganPanel.refreshData();
-            navigateTo(CARD_PELANGGAN, btnPelanggan);
-        });
-        btnLayanan.addActionListener(e -> {
-            layananPanel.refreshData();
-            navigateTo(CARD_LAYANAN, btnLayanan);
-        });
-        btnKaryawan.addActionListener(e -> {
-            karyawanPanel.refreshData();
-            navigateTo(CARD_KARYAWAN, btnKaryawan);
-        });
-        btnPesanan.addActionListener(e -> {
-            transaksiPanel.showBuatPesananTab();
-            navigateTo(CARD_PESANAN, btnPesanan);
-        });
-        btnPembayaran.addActionListener(e -> {
-            transaksiPanel.showDaftarPesananTab();
-            navigateTo(CARD_PESANAN, btnPembayaran);
-        });
-        btnLaporan.addActionListener(e -> {
-            laporanPanel.refreshData();
-            navigateTo(CARD_LAPORAN, btnLaporan);
-        });
+    private void bindNavigationActions() {
+        btnDashboard.addActionListener(e -> showDashboard());
+        btnPelanggan.addActionListener(e -> showPelanggan());
+        btnLayanan.addActionListener(e -> showLayanan());
+        btnKaryawan.addActionListener(e -> showKaryawan());
+        btnPesanan.addActionListener(e -> showTransaksi(true));
+        btnPembayaran.addActionListener(e -> showTransaksi(false));
+        btnLaporan.addActionListener(e -> showLaporan());
+        btnRiwayat.addActionListener(e -> showRiwayat());
+    }
 
-        boolean isAdmin = AppConstants.ROLE_ADMIN.equals(currentUser.getRole());
-
-        sidebar.add(btnDashboard);
-        sidebar.add(Box.createVerticalStrut(6));
-        sidebar.add(btnPelanggan);
-        sidebar.add(Box.createVerticalStrut(6));
-
-        // Pembatasan hak akses role: Master Layanan & Data Karyawan hanya untuk ADMIN
-        if (isAdmin) {
-            sidebar.add(btnLayanan);
-            sidebar.add(Box.createVerticalStrut(6));
-            sidebar.add(btnKaryawan);
-            sidebar.add(Box.createVerticalStrut(6));
+    private void addNavigationButtons(JPanel sidebar) {
+        addSidebarButton(sidebar, btnDashboard);
+        if (isAdmin()) {
+            addSidebarButton(sidebar, btnPelanggan);
+            addSidebarButton(sidebar, btnLayanan);
+            addSidebarButton(sidebar, btnKaryawan);
+        } else {
+            addSidebarButton(sidebar, btnRiwayat);
         }
+        addSidebarButton(sidebar, btnPesanan);
+        addSidebarButton(sidebar, btnPembayaran);
+        if (isAdmin()) addSidebarButton(sidebar, btnLaporan);
+    }
 
-        sidebar.add(btnPesanan);
+    private void addSidebarButton(JPanel sidebar, JButton button) {
+        sidebar.add(button);
         sidebar.add(Box.createVerticalStrut(6));
-        sidebar.add(btnPembayaran);
-        sidebar.add(Box.createVerticalStrut(6));
-        sidebar.add(btnLaporan);
+    }
 
-        sidebar.add(Box.createVerticalGlue());
+    private void addLogoutButton(JPanel sidebar) {
+        JButton logout = UIStyle.createSidebarButton("Keluar (Logout)");
+        logout.setForeground(new Color(252, 165, 165));
+        logout.addActionListener(e -> handleLogout());
+        sidebar.add(logout);
+    }
 
-        JButton btnLogout = UIStyle.createSidebarButton("Keluar (Logout)");
-        btnLogout.setForeground(new Color(252, 165, 165));
-        btnLogout.addActionListener(e -> handleLogout());
-        sidebar.add(btnLogout);
+    private void showDashboard() {
+        dashboardPanel.refreshData();
+        navigateTo(CARD_DASHBOARD, btnDashboard);
+    }
 
-        return sidebar;
+    private void showPelanggan() {
+        if (!isAdmin()) return;
+        pelangganPanel.refreshData();
+        navigateTo(CARD_PELANGGAN, btnPelanggan);
+    }
+
+    private void showLayanan() {
+        if (!isAdmin()) return;
+        layananPanel.refreshData();
+        navigateTo(CARD_LAYANAN, btnLayanan);
+    }
+
+    private void showKaryawan() {
+        if (!isAdmin()) return;
+        karyawanPanel.refreshData();
+        navigateTo(CARD_KARYAWAN, btnKaryawan);
+    }
+
+    private void showTransaksi(boolean buatPesanan) {
+        if (buatPesanan) transaksiPanel.showBuatPesananTab();
+        else transaksiPanel.showDaftarPesananTab();
+        navigateTo(CARD_PESANAN, buatPesanan ? btnPesanan : btnPembayaran);
+    }
+
+    private void showLaporan() {
+        if (!isAdmin()) return;
+        laporanPanel.refreshData();
+        navigateTo(CARD_LAPORAN, btnLaporan);
+    }
+
+    private void showRiwayat() {
+        if (isAdmin()) return;
+        riwayatPanel.refreshData();
+        navigateTo(CARD_RIWAYAT, btnRiwayat);
+    }
+
+    private boolean isAdmin() {
+        return AppConstants.ROLE_ADMIN.equals(currentUser.getRole());
     }
 
     private void navigateTo(String cardName, JButton activeButton) {
@@ -185,47 +225,46 @@ public class MainFrame extends JFrame {
                 btnKaryawan,
                 btnPesanan,
                 btnPembayaran,
-                btnLaporan
+                btnLaporan,
+                btnRiwayat
         );
     }
 
     private void initMenuBar() {
         JMenuBar menuBar = new JMenuBar();
-
         JMenu menuNavigasi = new JMenu("Navigasi");
-        JMenuItem miDashboard = new JMenuItem("Dashboard");
-        miDashboard.addActionListener(e -> btnDashboard.doClick());
-        JMenuItem miPelanggan = new JMenuItem("Data Pelanggan");
-        miPelanggan.addActionListener(e -> btnPelanggan.doClick());
-        JMenuItem miPesanan = new JMenuItem("Transaksi Pesanan");
-        miPesanan.addActionListener(e -> btnPesanan.doClick());
-        JMenuItem miLaporan = new JMenuItem("Laporan & Ekspor");
-        miLaporan.addActionListener(e -> btnLaporan.doClick());
-
-        menuNavigasi.add(miDashboard);
-        menuNavigasi.add(miPelanggan);
-        menuNavigasi.add(miPesanan);
-        menuNavigasi.add(miLaporan);
+        addNavigationItem(menuNavigasi, "Dashboard", btnDashboard);
+        if (isAdmin()) {
+            addNavigationItem(menuNavigasi, "Data Pelanggan", btnPelanggan);
+            addNavigationItem(menuNavigasi, "Master Layanan", btnLayanan);
+            addNavigationItem(menuNavigasi, "Data Karyawan", btnKaryawan);
+        }
+        addNavigationItem(menuNavigasi, "Transaksi Pesanan", btnPesanan);
+        addNavigationItem(menuNavigasi, "Pembayaran", btnPembayaran);
+        if (isAdmin()) addNavigationItem(menuNavigasi, "Laporan Pendapatan", btnLaporan);
+        else addNavigationItem(menuNavigasi, "Riwayat Pesanan", btnRiwayat);
+        menuBar.add(menuNavigasi);
 
         JMenu menuAkun = new JMenu("Akun");
-        JMenuItem miLogout = new JMenuItem("Logout");
-        miLogout.addActionListener(e -> handleLogout());
-        menuAkun.add(miLogout);
+        JMenuItem logout = new JMenuItem("Logout");
+        logout.addActionListener(e -> handleLogout());
+        menuAkun.add(logout);
+        menuBar.add(menuAkun);
 
         JMenu menuBantuan = new JMenu("Bantuan");
-        JMenuItem miTentang = new JMenuItem("Tentang LaundryPro");
-        miTentang.addActionListener(e -> JOptionPane.showMessageDialog(
-                this,
-                "LaundryPro — Sistem Manajemen Laundry\nRole Aktif: " + currentUser.getRole(),
-                "Tentang Aplikasi",
-                JOptionPane.INFORMATION_MESSAGE
-        ));
-        menuBantuan.add(miTentang);
-
-        menuBar.add(menuNavigasi);
-        menuBar.add(menuAkun);
+        JMenuItem about = new JMenuItem("Tentang LaundryPro");
+        about.addActionListener(e -> JOptionPane.showMessageDialog(this,
+                "LaundryPro — Sistem Manajemen Laundry | Role Aktif: " + currentUser.getRole(),
+                "Tentang Aplikasi", JOptionPane.INFORMATION_MESSAGE));
+        menuBantuan.add(about);
         menuBar.add(menuBantuan);
         setJMenuBar(menuBar);
+    }
+
+    private void addNavigationItem(JMenu menu, String label, JButton button) {
+        JMenuItem item = new JMenuItem(label);
+        item.addActionListener(e -> button.doClick());
+        menu.add(item);
     }
 
     private void handleLogout() {

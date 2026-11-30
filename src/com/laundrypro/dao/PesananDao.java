@@ -21,7 +21,7 @@ import java.util.List;
 public class PesananDao {
     static final String SELECT_JOIN_COLUMNS =
             "p.id_pesanan, p.kode_nota, p.tanggal_masuk, p.estimasi_selesai, p.status, p.total_biaya, "
-                    + "u.id_user, u.username, u.password, u.nama_lengkap, u.role, "
+                    + "u.id_user, u.username, u.nama_lengkap, u.role, "
                     + "pl.id_pelanggan, pl.nama AS pelanggan_nama, pl.no_hp AS pelanggan_no_hp, "
                     + "pl.alamat AS pelanggan_alamat, "
                     + "k.id_karyawan, k.nama AS karyawan_nama, k.no_hp AS karyawan_no_hp, "
@@ -254,7 +254,6 @@ public class PesananDao {
         User user = new User(
                 rs.getInt("id_user"),
                 rs.getString("username"),
-                rs.getString("password"),
                 rs.getString("nama_lengkap"),
                 rs.getString("role"));
         Pelanggan pelanggan = new Pelanggan(

@@ -13,6 +13,13 @@ public class User {
         this(AppConstants.ID_MINIMUM, username, passwordHash, namaLengkap, role);
     }
 
+    public User(int idUser, String username, String namaLengkap, String role) {
+        setIdUser(idUser);
+        setUsername(username);
+        setNamaLengkap(namaLengkap);
+        setRole(role);
+    }
+
     public User(int idUser, String username, String passwordHash, String namaLengkap, String role) {
         setIdUser(idUser);
         setUsername(username);
