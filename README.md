@@ -23,7 +23,7 @@ Aplikasi desktop **Java Swing** berbasis **PostgreSQL (JDBC murni)** untuk penge
 
 ## Tim Pengembang (Kelompok 6) & Task Board
 
-- **Task Board:** belum dicantumkan. Ganti catatan ini dengan tautan board GitHub Projects, Notion, ClickUp, atau Trello yang dapat diakses asisten sebelum pengumpulan.
+- **Task Board:** [LaundryPro — Task Board](https://github.com/users/Williamfs0409/projects/2) (GitHub Projects, publik, dan ditautkan ke repositori ini). Status: **To Do**, **In Progress**, **Review**, **Done**.
 
 | No | Anggota | Role |
 | :---: | :--- | :--- |
