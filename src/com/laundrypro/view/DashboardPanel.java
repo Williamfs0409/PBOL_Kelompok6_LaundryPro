@@ -44,40 +44,45 @@ public class DashboardPanel extends JPanel {
         setLayout(new BorderLayout(0, 20));
         setBackground(UIStyle.BG_MAIN);
         setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
+        add(createHeaderPanel(), BorderLayout.NORTH);
+        add(createCenterContent(), BorderLayout.CENTER);
+    }
 
-        // Header atas
+    private JPanel createHeaderPanel() {
         JPanel headerPanel = new JPanel(new BorderLayout());
         headerPanel.setOpaque(false);
+        headerPanel.add(createTitleBox(), BorderLayout.WEST);
+        JButton btnRefresh = UIStyle.createSecondaryButton("Muat Ulang Data");
+        btnRefresh.addActionListener(e -> refreshData());
+        headerPanel.add(btnRefresh, BorderLayout.EAST);
+        return headerPanel;
+    }
 
+    private JPanel createTitleBox() {
         JPanel titleBox = new JPanel();
         titleBox.setLayout(new BoxLayout(titleBox, BoxLayout.Y_AXIS));
         titleBox.setOpaque(false);
-
         JLabel lblTitle = UIStyle.createLabel("Dashboard Ringkasan", UIStyle.FONT_TITLE, UIStyle.TEXT_DARK);
         JLabel lblWelcome = UIStyle.createLabel(
                 "Selamat datang, " + currentUser.getNamaLengkap() + " (" + currentUser.getRole() + ")",
-                UIStyle.FONT_BODY,
-                UIStyle.TEXT_MUTED
-        );
+                UIStyle.FONT_BODY, UIStyle.TEXT_MUTED);
         titleBox.add(lblTitle);
         titleBox.add(Box.createVerticalStrut(4));
         titleBox.add(lblWelcome);
+        return titleBox;
+    }
 
-        JButton btnRefresh = UIStyle.createSecondaryButton("Muat Ulang Data");
-        btnRefresh.addActionListener(e -> refreshData());
-
-        headerPanel.add(titleBox, BorderLayout.WEST);
-        headerPanel.add(btnRefresh, BorderLayout.EAST);
-
-        // Grid 4 Kartu Statistik
+    private JPanel createStatsGrid() {
         JPanel statsGrid = new JPanel(new GridLayout(1, 4, 16, 16));
         statsGrid.setOpaque(false);
         statsGrid.add(createStatCard("Total Pelanggan", lblValPelanggan, "Pelanggan terdaftar di sistem", UIStyle.PRIMARY));
         statsGrid.add(createStatCard("Pesanan Aktif", lblValPesananAktif, "Sedang diproses / siap diambil", UIStyle.WARNING));
         statsGrid.add(createStatCard("Pesanan Selesai", lblValPesananSelesai, "Pesanan telah selesai & diambil", UIStyle.SUCCESS));
         statsGrid.add(createStatCard("Total Pendapatan", lblValPendapatan, "Akumulasi pembayaran masuk", UIStyle.ACCENT));
+        return statsGrid;
+    }
 
-        // Panel panduan operasional singkat
+    private JPanel createInfoCard() {
         JPanel infoCard = UIStyle.createCardPanel();
         infoCard.setLayout(new BoxLayout(infoCard, BoxLayout.Y_AXIS));
         JLabel lblInfoTitle = UIStyle.createLabel("Alur Operasional Harian LaundryPro", UIStyle.FONT_SUBTITLE, UIStyle.TEXT_DARK);
@@ -93,17 +98,20 @@ public class DashboardPanel extends JPanel {
         infoCard.add(lblStep2);
         infoCard.add(Box.createVerticalStrut(6));
         infoCard.add(lblStep3);
+        return infoCard;
+    }
 
+    private JPanel createCenterContent() {
         JPanel centerContainer = new JPanel();
         centerContainer.setLayout(new BoxLayout(centerContainer, BoxLayout.Y_AXIS));
         centerContainer.setOpaque(false);
+        JPanel statsGrid = createStatsGrid();
+        JPanel infoCard = createInfoCard();
         UIStyle.alignLeft(statsGrid, infoCard);
         centerContainer.add(statsGrid);
         centerContainer.add(Box.createVerticalStrut(20));
         centerContainer.add(infoCard);
-
-        add(headerPanel, BorderLayout.NORTH);
-        add(centerContainer, BorderLayout.CENTER);
+        return centerContainer;
     }
 
     private JPanel createStatCard(String title, JLabel valueLabel, String subtitle, Color accentColor) {

@@ -73,6 +73,8 @@ public class TransaksiPanel extends JPanel {
             "Estimasi Selesai", "Status", "Total Biaya", "Sisa Tagihan"
     };
 
+    private record PaymentForm(JPanel panel, JSpinner amountSpinner, JComboBox<String> methodCombo) { }
+
     private final User currentUser;
     private final PelangganService pelangganService;
     private final KaryawanService karyawanService;
@@ -156,25 +158,35 @@ public class TransaksiPanel extends JPanel {
     private JPanel createFormPesananCard() {
         JPanel card = UIStyle.createCardPanel();
         card.setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 8, 6, 8);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.WEST;
+        GridBagConstraints constraints = createFormConstraints();
+        initializeOrderFormControls();
+        addFormField(card, constraints, 0, 0, "Pelanggan", cmbPelanggan);
+        addFormField(card, constraints, 2, 0, "Karyawan Penerima", cmbKaryawan);
+        addFormField(card, constraints, 0, 1, "Pilih Layanan", cmbLayanan);
+        addFormField(card, constraints, 2, 1, "Berat Cucian (kg)", spnBerat);
+        addOrderButtons(card, constraints);
+        return card;
+    }
 
+    private GridBagConstraints createFormConstraints() {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.insets = new Insets(6, 8, 6, 8);
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.anchor = GridBagConstraints.WEST;
+        return constraints;
+    }
+
+    private void initializeOrderFormControls() {
         cmbPelanggan = new JComboBox<>();
         cmbKaryawan = new JComboBox<>();
         cmbLayanan = new JComboBox<>();
         configureDropdownRenderers();
-
         spnBerat = new JSpinner(new SpinnerNumberModel(
                 BERAT_DEFAULT, BERAT_MIN_INPUT, BERAT_MAX_INPUT, BERAT_STEP));
         UIStyle.styleSpinner(spnBerat);
+    }
 
-        addFormField(card, gbc, 0, 0, "Pelanggan", cmbPelanggan);
-        addFormField(card, gbc, 2, 0, "Karyawan Penerima", cmbKaryawan);
-        addFormField(card, gbc, 0, 1, "Pilih Layanan", cmbLayanan);
-        addFormField(card, gbc, 2, 1, "Berat Cucian (kg)", spnBerat);
-
+    private void addOrderButtons(JPanel card, GridBagConstraints constraints) {
         JPanel buttonRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         buttonRow.setOpaque(false);
         JButton btnTambah = UIStyle.createPrimaryButton("Tambah Item");
@@ -188,14 +200,11 @@ public class TransaksiPanel extends JPanel {
         buttonRow.add(btnTambah);
         buttonRow.add(btnHapusItem);
         buttonRow.add(btnReset);
-
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        gbc.gridwidth = 4;
-        gbc.insets = new Insets(12, 8, 2, 8);
-        card.add(buttonRow, gbc);
-
-        return card;
+        constraints.gridx = 0;
+        constraints.gridy = 2;
+        constraints.gridwidth = 4;
+        constraints.insets = new Insets(12, 8, 2, 8);
+        card.add(buttonRow, constraints);
     }
 
     private void addFormField(JPanel panel, GridBagConstraints gbc, int col, int row,
@@ -214,7 +223,13 @@ public class TransaksiPanel extends JPanel {
     }
 
     private void configureDropdownRenderers() {
-        cmbPelanggan.setRenderer(new DefaultListCellRenderer() {
+        cmbPelanggan.setRenderer(createPelangganRenderer());
+        cmbKaryawan.setRenderer(createKaryawanRenderer());
+        cmbLayanan.setRenderer(createLayananRenderer());
+    }
+
+    private DefaultListCellRenderer createPelangganRenderer() {
+        return new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value,
                     int index, boolean isSelected, boolean cellHasFocus) {
@@ -224,8 +239,11 @@ public class TransaksiPanel extends JPanel {
                 }
                 return this;
             }
-        });
-        cmbKaryawan.setRenderer(new DefaultListCellRenderer() {
+        };
+    }
+
+    private DefaultListCellRenderer createKaryawanRenderer() {
+        return new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value,
                     int index, boolean isSelected, boolean cellHasFocus) {
@@ -235,8 +253,11 @@ public class TransaksiPanel extends JPanel {
                 }
                 return this;
             }
-        });
-        cmbLayanan.setRenderer(new DefaultListCellRenderer() {
+        };
+    }
+
+    private DefaultListCellRenderer createLayananRenderer() {
+        return new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value,
                     int index, boolean isSelected, boolean cellHasFocus) {
@@ -247,7 +268,7 @@ public class TransaksiPanel extends JPanel {
                 }
                 return this;
             }
-        });
+        };
     }
 
     private JPanel createKeranjangCard() {
@@ -296,10 +317,22 @@ public class TransaksiPanel extends JPanel {
         JPanel panel = new JPanel(new BorderLayout(0, 12));
         panel.setBackground(UIStyle.BG_MAIN);
         panel.setBorder(BorderFactory.createEmptyBorder(14, 0, 0, 0));
+        panel.add(createPesananTableCard(), BorderLayout.CENTER);
+        return panel;
+    }
 
+    private JPanel createPesananTableCard() {
         JPanel card = UIStyle.createCardPanel();
         card.setLayout(new BorderLayout(0, 10));
+        card.add(createPesananToolbar(), BorderLayout.NORTH);
+        initializePesananTable();
+        JScrollPane scrollPane = new JScrollPane(tblPesanan);
+        UIStyle.styleScrollPane(scrollPane);
+        card.add(scrollPane, BorderLayout.CENTER);
+        return card;
+    }
 
+    private JPanel createPesananToolbar() {
         JPanel toolbar = new JPanel(new BorderLayout());
         toolbar.setOpaque(false);
         toolbar.add(UIStyle.createLabel(
@@ -309,7 +342,10 @@ public class TransaksiPanel extends JPanel {
         JButton btnRefresh = UIStyle.createSecondaryButton("Muat Ulang");
         btnRefresh.addActionListener(e -> loadDaftarPesanan());
         toolbar.add(btnRefresh, BorderLayout.EAST);
+        return toolbar;
+    }
 
+    private void initializePesananTable() {
         pesananTableModel = new DefaultTableModel(KOLOM_PESANAN, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -319,31 +355,24 @@ public class TransaksiPanel extends JPanel {
         tblPesanan = new JTable(pesananTableModel);
         UIStyle.styleTable(tblPesanan);
         attachPopupMenu();
-
-        JScrollPane scrollPane = new JScrollPane(tblPesanan);
-        UIStyle.styleScrollPane(scrollPane);
-
-        card.add(toolbar, BorderLayout.NORTH);
-        card.add(scrollPane, BorderLayout.CENTER);
-        panel.add(card, BorderLayout.CENTER);
-        return panel;
     }
 
     private void attachPopupMenu() {
         popupPesanan = new JPopupMenu();
-        JMenuItem itemDetail = new JMenuItem("Lihat Detail Layanan");
-        JMenuItem itemNaikStatus = new JMenuItem("Naikkan Status");
-        JMenuItem itemBayar = new JMenuItem("Catat Pembayaran");
+        addPopupItem("Lihat Detail Layanan", e -> handleLihatDetailPesanan());
+        addPopupItem("Naikkan Status", e -> handleNaikkanStatus());
+        addPopupItem("Catat Pembayaran", e -> handleCatatPembayaran());
+        tblPesanan.addMouseListener(createPopupMouseListener());
+    }
 
-        itemDetail.addActionListener(e -> handleLihatDetailPesanan());
-        itemNaikStatus.addActionListener(e -> handleNaikkanStatus());
-        itemBayar.addActionListener(e -> handleCatatPembayaran());
+    private void addPopupItem(String text, java.awt.event.ActionListener action) {
+        JMenuItem item = new JMenuItem(text);
+        item.addActionListener(action);
+        popupPesanan.add(item);
+    }
 
-        popupPesanan.add(itemDetail);
-        popupPesanan.add(itemNaikStatus);
-        popupPesanan.add(itemBayar);
-
-        tblPesanan.addMouseListener(new MouseAdapter() {
+    private MouseAdapter createPopupMouseListener() {
+        return new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
                 showPopupIfTriggered(e);
@@ -353,17 +382,21 @@ public class TransaksiPanel extends JPanel {
             public void mouseReleased(MouseEvent e) {
                 showPopupIfTriggered(e);
             }
+        };
+    }
 
-            private void showPopupIfTriggered(MouseEvent e) {
-                int row = tblPesanan.rowAtPoint(e.getPoint());
-                if (row >= 0 && row < tblPesanan.getRowCount()) {
-                    tblPesanan.setRowSelectionInterval(row, row);
-                }
-                if (e.isPopupTrigger() && tblPesanan.getSelectedRow() >= 0) {
-                    popupPesanan.show(e.getComponent(), e.getX(), e.getY());
-                }
-            }
-        });
+    private void showPopupIfTriggered(MouseEvent event) {
+        selectPopupRow(event);
+        if (event.isPopupTrigger() && tblPesanan.getSelectedRow() >= 0) {
+            popupPesanan.show(event.getComponent(), event.getX(), event.getY());
+        }
+    }
+
+    private void selectPopupRow(MouseEvent event) {
+        int row = tblPesanan.rowAtPoint(event.getPoint());
+        if (row >= 0 && row < tblPesanan.getRowCount()) {
+            tblPesanan.setRowSelectionInterval(row, row);
+        }
     }
 
     private void loadMasterDropdowns() {
@@ -473,41 +506,43 @@ public class TransaksiPanel extends JPanel {
     private void handleSimpanPesanan() {
         Pelanggan pelanggan = (Pelanggan) cmbPelanggan.getSelectedItem();
         Karyawan karyawan = (Karyawan) cmbKaryawan.getSelectedItem();
-        if (pelanggan == null || karyawan == null) {
-            showError("Pelanggan dan karyawan wajib dipilih.");
+        if (!validasiInputPesanan(pelanggan, karyawan)) {
             return;
         }
-        if (keranjangItems.isEmpty()) {
-            showError("Tambahkan minimal satu item layanan sebelum menyimpan pesanan.");
-            return;
-        }
-
         try {
-            LocalDateTime sekarang = LocalDateTime.now();
-            Pesanan pesanan = new Pesanan(
-                    FormatUtil.generateKodeNota(),
-                    currentUser,
-                    pelanggan,
-                    karyawan,
-                    sekarang,
-                    sekarang,
-                    AppConstants.STATUS_DITERIMA,
-                    BigDecimal.ZERO
-            );
+            Pesanan pesanan = buatObjekPesanan(pelanggan, karyawan);
             Pesanan tersimpan = pesananService.buatPesanan(pesanan, new ArrayList<>(keranjangItems));
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Pesanan berhasil disimpan!\nKode Nota: " + tersimpan.getKodeNota()
-                            + "\nTotal Biaya: " + FormatUtil.formatRupiah(tersimpan.getTotalBiaya()),
-                    "Pesanan Tersimpan",
-                    JOptionPane.INFORMATION_MESSAGE
-            );
-            handleResetKeranjang();
-            loadDaftarPesanan();
-            tabbedPane.setSelectedIndex(TAB_DAFTAR_PESANAN);
+            selesaikanPenyimpananPesanan(tersimpan);
         } catch (BeratTidakValidException | IllegalArgumentException | SQLException ex) {
             showError("Gagal menyimpan pesanan: " + ex.getMessage());
         }
+    }
+
+    private boolean validasiInputPesanan(Pelanggan pelanggan, Karyawan karyawan) {
+        if (pelanggan == null || karyawan == null) {
+            showError("Pelanggan dan karyawan wajib dipilih.");
+            return false;
+        }
+        if (keranjangItems.isEmpty()) {
+            showError("Tambahkan minimal satu item layanan sebelum menyimpan pesanan.");
+            return false;
+        }
+        return true;
+    }
+
+    private Pesanan buatObjekPesanan(Pelanggan pelanggan, Karyawan karyawan) {
+        LocalDateTime sekarang = LocalDateTime.now();
+        return new Pesanan(FormatUtil.generateKodeNota(), currentUser, pelanggan, karyawan,
+                sekarang, sekarang, AppConstants.STATUS_DITERIMA, BigDecimal.ZERO);
+    }
+
+    private void selesaikanPenyimpananPesanan(Pesanan pesanan) {
+        String message = "Pesanan berhasil disimpan!\nKode Nota: " + pesanan.getKodeNota()
+                + "\nTotal Biaya: " + FormatUtil.formatRupiah(pesanan.getTotalBiaya());
+        JOptionPane.showMessageDialog(this, message, "Pesanan Tersimpan", JOptionPane.INFORMATION_MESSAGE);
+        handleResetKeranjang();
+        loadDaftarPesanan();
+        tabbedPane.setSelectedIndex(TAB_DAFTAR_PESANAN);
     }
 
     private Pesanan getSelectedPesanan() {
@@ -586,59 +621,85 @@ public class TransaksiPanel extends JPanel {
             return;
         }
         try {
-            BigDecimal totalDibayar = pembayaranService.getTotalDibayar(pesanan.getIdPesanan());
-            BigDecimal sisa = pesanan.getTotalBiaya().subtract(totalDibayar).max(BigDecimal.ZERO);
-
-            JPanel dialogPanel = new JPanel(new GridBagLayout());
-            GridBagConstraints gbc = new GridBagConstraints();
-            gbc.insets = new Insets(6, 6, 6, 6);
-            gbc.fill = GridBagConstraints.HORIZONTAL;
-
-            JSpinner spnJumlah = new JSpinner(new SpinnerNumberModel(
-                    sisa.doubleValue(), BAYAR_MIN_INPUT, BAYAR_MAX_INPUT, BAYAR_STEP));
-            UIStyle.styleSpinner(spnJumlah);
-
-            JComboBox<String> cmbMetode = new JComboBox<>(AppConstants.METODE_BAYAR);
-            UIStyle.styleComboBox(cmbMetode);
-
-            gbc.gridx = 0; gbc.gridy = 0;
-            dialogPanel.add(new JLabel("Kode Nota:"), gbc);
-            gbc.gridx = 1;
-            dialogPanel.add(new JLabel(pesanan.getKodeNota()), gbc);
-
-            gbc.gridx = 0; gbc.gridy = 1;
-            dialogPanel.add(new JLabel("Sisa Tagihan:"), gbc);
-            gbc.gridx = 1;
-            dialogPanel.add(new JLabel(FormatUtil.formatRupiah(sisa)), gbc);
-
-            gbc.gridx = 0; gbc.gridy = 2;
-            dialogPanel.add(new JLabel("Nominal Bayar:"), gbc);
-            gbc.gridx = 1;
-            dialogPanel.add(spnJumlah, gbc);
-
-            gbc.gridx = 0; gbc.gridy = 3;
-            dialogPanel.add(new JLabel("Metode Bayar:"), gbc);
-            gbc.gridx = 1;
-            dialogPanel.add(cmbMetode, gbc);
-
-            int result = JOptionPane.showConfirmDialog(
-                    this, dialogPanel, "Catat Pembayaran", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-            if (result != JOptionPane.OK_OPTION) {
-                return;
-            }
-
-            BigDecimal nominal = BigDecimal.valueOf(((Number) spnJumlah.getValue()).doubleValue());
-            String metode = (String) cmbMetode.getSelectedItem();
-            Pembayaran pembayaran = new Pembayaran(pesanan, LocalDateTime.now(), nominal, metode);
-            pembayaranService.prosesPembayaran(pembayaran);
-
-            JOptionPane.showMessageDialog(this,
-                    "Pembayaran sebesar " + FormatUtil.formatRupiah(nominal) + " berhasil dicatat.",
-                    "Pembayaran Berhasil", JOptionPane.INFORMATION_MESSAGE);
-            loadDaftarPesanan();
+            prosesPembayaranDariDialog(pesanan);
         } catch (PembayaranTidakValidException | IllegalArgumentException | SQLException ex) {
             showError(ex.getMessage());
         }
+    }
+
+    private void prosesPembayaranDariDialog(Pesanan pesanan)
+            throws PembayaranTidakValidException, SQLException {
+        BigDecimal dibayar = pembayaranService.getTotalDibayar(pesanan.getIdPesanan());
+        BigDecimal sisaTagihan = pesanan.getTotalBiaya().subtract(dibayar).max(BigDecimal.ZERO);
+        PaymentForm form = createPaymentForm(pesanan, sisaTagihan);
+        if (!confirmPayment(form)) {
+            return;
+        }
+        BigDecimal nominal = readPaymentAmount(form);
+        Pembayaran pembayaran = new Pembayaran(pesanan, LocalDateTime.now(), nominal,
+                (String) form.methodCombo().getSelectedItem());
+        pembayaranService.prosesPembayaran(pembayaran);
+        showPaymentSuccess(nominal);
+        loadDaftarPesanan();
+    }
+
+    private PaymentForm createPaymentForm(Pesanan pesanan, BigDecimal sisaTagihan) {
+        JPanel panel = new JPanel(new GridBagLayout());
+        GridBagConstraints constraints = createPaymentConstraints();
+        JSpinner amount = createPaymentAmountSpinner(sisaTagihan);
+        JComboBox<String> method = createPaymentMethodCombo();
+        addPaymentRow(panel, constraints, 0, "Kode Nota", new JLabel(pesanan.getKodeNota()));
+        addPaymentRow(panel, constraints, 1, "Sisa Tagihan",
+                new JLabel(FormatUtil.formatRupiah(sisaTagihan)));
+        addPaymentRow(panel, constraints, 2, "Nominal Bayar", amount);
+        addPaymentRow(panel, constraints, 3, "Metode Bayar", method);
+        return new PaymentForm(panel, amount, method);
+    }
+
+    private GridBagConstraints createPaymentConstraints() {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.insets = new Insets(6, 6, 6, 6);
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        return constraints;
+    }
+
+    private JSpinner createPaymentAmountSpinner(BigDecimal sisaTagihan) {
+        JSpinner spinner = new JSpinner(new SpinnerNumberModel(
+                sisaTagihan.doubleValue(), BAYAR_MIN_INPUT, BAYAR_MAX_INPUT, BAYAR_STEP));
+        UIStyle.styleSpinner(spinner);
+        return spinner;
+    }
+
+    private JComboBox<String> createPaymentMethodCombo() {
+        JComboBox<String> combo = new JComboBox<>(AppConstants.METODE_BAYAR);
+        UIStyle.styleComboBox(combo);
+        return combo;
+    }
+
+    private void addPaymentRow(JPanel panel, GridBagConstraints constraints,
+            int row, String label, java.awt.Component field) {
+        constraints.gridx = 0;
+        constraints.gridy = row;
+        panel.add(new JLabel(label + ":"), constraints);
+        constraints.gridx = 1;
+        panel.add(field, constraints);
+    }
+
+    private boolean confirmPayment(PaymentForm form) {
+        int result = JOptionPane.showConfirmDialog(this, form.panel(), "Catat Pembayaran",
+                JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        return result == JOptionPane.OK_OPTION;
+    }
+
+    private BigDecimal readPaymentAmount(PaymentForm form) {
+        Number amount = (Number) form.amountSpinner().getValue();
+        return BigDecimal.valueOf(amount.doubleValue());
+    }
+
+    private void showPaymentSuccess(BigDecimal nominal) {
+        JOptionPane.showMessageDialog(this,
+                "Pembayaran sebesar " + FormatUtil.formatRupiah(nominal) + " berhasil dicatat.",
+                "Pembayaran Berhasil", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private String getJenisLayanan(LayananLaundry layanan) {

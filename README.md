@@ -23,15 +23,15 @@ Aplikasi desktop **Java Swing** berbasis **PostgreSQL (JDBC murni)** untuk penge
 
 ## Tim Pengembang (Kelompok 6) & Task Board
 
-- **Task Board:** [Link Task Board Kelompok 6](https://github.com/) *(lengkapi dengan URL GitHub Projects / Trello kelompok)*
+- **Task Board:** belum dicantumkan. Ganti catatan ini dengan tautan board GitHub Projects, Notion, ClickUp, atau Trello yang dapat diakses asisten sebelum pengumpulan.
 
 | No | Anggota | Role |
 | :---: | :--- | :--- |
-| 1 | William Fransisco Sihotang  | Project Manager + Quality Assurance |
+| 1 | William Fransisco Sihotang | Project Manager + Backend Developer |
 | 2 | Yabesh Day Siahaan | Database Engineer + System Analyst |
-| 3 |Ray Nathan | Frontend Developer |
-| 4 | Chyntia Rachel Anandita Hutabarat| Service & UI Shell Engineer |
-| 5 | NaufalDzaki | Frontend Developer |
+| 3 | Ray Nathan | Frontend Developer |
+| 4 | Chyntia Rachel Anandita Hutabarat | Backend Developer + Frontend Developer |
+| 5 | Naufal Dzaki | Frontend Developer |
 | 6 | Jona Vebrian Gultom | Frontend Developer + UI/UX Designer |
 
 ---
@@ -55,8 +55,8 @@ PBOL_Kelompok6_LaundryPro/
 ├── database/
 │   ├── schema.sql       # DDL 7 tabel, 6 foreign key, dan CHECK constraint
 │   └── seed.sql         # Data awal user, pelanggan, layanan, karyawan, pesanan, pembayaran
-├── lib/                 # Tempatkan driver PostgreSQL JDBC (.jar) di sini
-│   └── .gitkeep
+├── lib/                 # Driver PostgreSQL JDBC
+│   └── postgresql-42.7.15.jar
 ├── db.properties.example
 ├── .gitignore
 └── README.md
@@ -84,8 +84,8 @@ PBOL_Kelompok6_LaundryPro/
 
 ## Cara Menjalankan Aplikasi
 
-1. Pastikan PostgreSQL aktif, database `laundrypro` sudah berisi `schema.sql` dan `seed.sql`, serta `db.properties` sudah dibuat dari template.
-2. Unduh PostgreSQL JDBC driver dan letakkan JAR-nya di folder `lib/`.
+1. Pasang JDK 17 atau lebih baru. Pastikan PostgreSQL aktif, database `laundrypro` sudah berisi `schema.sql` dan `seed.sql`, serta `db.properties` sudah dibuat dari template.
+2. Driver PostgreSQL JDBC sudah disertakan di folder `lib/`. Jika file JAR terhapus, unduh ulang dari [situs resmi pgJDBC](https://jdbc.postgresql.org/download/) dan letakkan di folder itu.
 3. Buka PowerShell di folder utama repo lalu jalankan:
    ```powershell
    .\run-demo.ps1
@@ -103,7 +103,15 @@ Seed menyediakan akun berikut untuk demonstrasi. Kredensial ini memang dipublika
 | Admin | `admin` | `admin123` |
 | Kasir | `kasir` | `kasir123` |
 
-Password disimpan sebagai PBKDF2-HMAC-SHA256 hash. Menjalankan ulang `database/seed.sql` mengatur ulang password kedua akun ke kredensial demo di atas. Untuk menggantinya secara lokal, kompilasi aplikasi lalu jalankan `PasswordSetup <username>` dari terminal; password dimasukkan secara tersembunyi.
+Password disimpan sebagai PBKDF2-HMAC-SHA256 hash. Menjalankan ulang `database/seed.sql` mengatur ulang password kedua akun ke kredensial demo di atas. Untuk mengganti password secara lokal, dari PowerShell di folder proyek jalankan:
+
+```powershell
+$sources = Get-ChildItem src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
+javac -encoding UTF-8 -cp "lib/*" -d out $sources
+java -cp "out;lib/*" com.laundrypro.util.PasswordSetup admin
+```
+
+Ganti `admin` dengan username yang ingin diubah. Password dimasukkan tersembunyi di terminal.
 
 ---
 

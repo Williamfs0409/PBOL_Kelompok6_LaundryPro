@@ -24,6 +24,8 @@ public class UserDao {
             "SELECT id_user, username, password, nama_lengkap, role FROM users WHERE id_user = ?";
     private static final String SQL_FIND_BY_USERNAME =
             "SELECT id_user, username, password, nama_lengkap, role FROM users WHERE username = ?";
+    private static final String SQL_UPDATE_PASSWORD =
+            "UPDATE users SET password = ? WHERE username = ?";
 
     public int insert(User user) throws SQLException {
         try (Connection conn = DatabaseConnection.getConnection();
@@ -88,6 +90,15 @@ public class UserDao {
             try (ResultSet rs = stmt.executeQuery()) {
                 return rs.next() ? mapRow(rs) : null;
             }
+        }
+    }
+
+    public boolean updatePasswordHash(String username, String passwordHash) throws SQLException {
+        try (Connection conn = DatabaseConnection.getConnection();
+                PreparedStatement stmt = conn.prepareStatement(SQL_UPDATE_PASSWORD)) {
+            stmt.setString(1, passwordHash);
+            stmt.setString(2, username);
+            return stmt.executeUpdate() > 0;
         }
     }
 

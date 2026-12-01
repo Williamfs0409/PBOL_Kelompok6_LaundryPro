@@ -50,6 +50,17 @@ public class LoginFrame extends JFrame {
     }
 
     private void initComponents() {
+        JPanel card = createLoginCard();
+        JPanel wrapper = new JPanel(new BorderLayout());
+        wrapper.setOpaque(false);
+        wrapper.add(card, BorderLayout.CENTER);
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(16, 16, 16, 16);
+        add(wrapper, gbc);
+    }
+
+    private JPanel createLoginCard() {
         JPanel card = new JPanel();
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBackground(UIStyle.BG_CARD);
@@ -58,23 +69,37 @@ public class LoginFrame extends JFrame {
                 BorderFactory.createEmptyBorder(28, 32, 28, 32)
         ));
         card.setPreferredSize(new Dimension(370, 370));
+        addLoginFields(card);
+        return card;
+    }
 
+    private void addLoginFields(JPanel card) {
         JLabel lblBrand = UIStyle.createLabel("LaundryPro", UIStyle.FONT_TITLE, UIStyle.PRIMARY);
         JLabel lblSub = UIStyle.createLabel("Silakan masuk menggunakan akun terdaftar", UIStyle.FONT_SMALL, UIStyle.TEXT_MUTED);
         JLabel lblUser = UIStyle.createLabel("Username", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK);
         JLabel lblPass = UIStyle.createLabel("Password", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK);
 
+        styleLoginInputs();
+        configureLoginAction();
+        addLoginComponents(card, lblBrand, lblSub, lblUser, lblPass);
+    }
+
+    private void styleLoginInputs() {
         UIStyle.styleTextField(txtUsername);
         UIStyle.styleTextField(txtPassword);
         txtUsername.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
         txtPassword.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
+    }
 
+    private void configureLoginAction() {
         btnLogin.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
         btnLogin.addActionListener(e -> handleLogin());
         getRootPane().setDefaultButton(btnLogin);
+    }
 
+    private void addLoginComponents(JPanel card, JLabel lblBrand, JLabel lblSub,
+            JLabel lblUser, JLabel lblPass) {
         UIStyle.alignLeft(lblBrand, lblSub, lblUser, txtUsername, lblPass, txtPassword, btnLogin);
-
         card.add(lblBrand);
         card.add(Box.createVerticalStrut(4));
         card.add(lblSub);
@@ -88,14 +113,6 @@ public class LoginFrame extends JFrame {
         card.add(txtPassword);
         card.add(Box.createVerticalStrut(24));
         card.add(btnLogin);
-
-        JPanel wrapper = new JPanel(new BorderLayout());
-        wrapper.setOpaque(false);
-        wrapper.add(card, BorderLayout.CENTER);
-
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(16, 16, 16, 16);
-        add(wrapper, gbc);
     }
 
     private void handleLogin() {
@@ -105,30 +122,29 @@ public class LoginFrame extends JFrame {
         btnLogin.setEnabled(false);
         try {
             User user = authService.login(username, password);
-            SwingUtilities.invokeLater(() -> {
-                MainFrame mainFrame = new MainFrame(user);
-                mainFrame.setVisible(true);
-                dispose();
-            });
+            openUserSession(user);
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    ex.getMessage(),
-                    "Login Gagal",
-                    JOptionPane.WARNING_MESSAGE
-            );
+            showLoginError(ex.getMessage(), "Login Gagal", JOptionPane.WARNING_MESSAGE);
             txtPassword.setText("");
             txtPassword.requestFocusInWindow();
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Gagal terhubung ke database PostgreSQL:\n" + ex.getMessage(),
-                    "Kesalahan Koneksi Database",
-                    JOptionPane.ERROR_MESSAGE
-            );
+            showLoginError("Gagal terhubung ke database PostgreSQL:\n" + ex.getMessage(),
+                    "Kesalahan Koneksi Database", JOptionPane.ERROR_MESSAGE);
         } finally {
             Arrays.fill(password, Character.MIN_VALUE);
             btnLogin.setEnabled(true);
         }
+    }
+
+    private void openUserSession(User user) {
+        SwingUtilities.invokeLater(() -> {
+            MainFrame mainFrame = new MainFrame(user);
+            mainFrame.setVisible(true);
+            dispose();
+        });
+    }
+
+    private void showLoginError(String message, String title, int messageType) {
+        JOptionPane.showMessageDialog(this, message, title, messageType);
     }
 }

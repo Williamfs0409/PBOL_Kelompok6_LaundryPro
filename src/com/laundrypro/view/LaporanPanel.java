@@ -97,22 +97,37 @@ public class LaporanPanel extends JPanel {
     private JPanel createFilterCard() {
         JPanel card = UIStyle.createCardPanel();
         card.setLayout(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(6, 8, 6, 8);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.anchor = GridBagConstraints.WEST;
+        GridBagConstraints gbc = createFilterConstraints();
+        initializeFilterControls();
+        addDateFilterControls(card, gbc);
+        addChoiceFilterControls(card, gbc);
+        addFilterActions(card, gbc);
+        return card;
+    }
 
-        chkFilterTanggal = new JCheckBox("Aktifkan Rentang Tanggal", false);
-        chkFilterTanggal.setFont(UIStyle.FONT_BOLD);
-        chkFilterTanggal.setForeground(UIStyle.TEXT_DARK);
-        chkFilterTanggal.setOpaque(false);
+    private GridBagConstraints createFilterConstraints() {
+        GridBagConstraints constraints = new GridBagConstraints();
+        constraints.insets = new Insets(6, 8, 6, 8);
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.anchor = GridBagConstraints.WEST;
+        return constraints;
+    }
 
+    private void initializeFilterControls() {
         Calendar cal = Calendar.getInstance();
         Date hariIni = cal.getTime();
         cal.add(Calendar.DAY_OF_MONTH, HARI_AWAL_DEFAULT);
         Date bulanLalu = cal.getTime();
+        initializeDateControls(hariIni, bulanLalu);
+        initializeChoiceControls();
+    }
 
-        spnTanggalMulai = createDateSpinner(bulanLalu);
+    private void initializeDateControls(Date hariIni, Date tanggalMulai) {
+        chkFilterTanggal = new JCheckBox("Aktifkan Rentang Tanggal", false);
+        chkFilterTanggal.setFont(UIStyle.FONT_BOLD);
+        chkFilterTanggal.setForeground(UIStyle.TEXT_DARK);
+        chkFilterTanggal.setOpaque(false);
+        spnTanggalMulai = createDateSpinner(tanggalMulai);
         spnTanggalSelesai = createDateSpinner(hariIni);
         spnTanggalMulai.setEnabled(false);
         spnTanggalSelesai.setEnabled(false);
@@ -122,7 +137,9 @@ public class LaporanPanel extends JPanel {
             spnTanggalMulai.setEnabled(aktif);
             spnTanggalSelesai.setEnabled(aktif);
         });
+    }
 
+    private void initializeChoiceControls() {
         cmbStatus = new JComboBox<>();
         cmbStatus.addItem(PILIHAN_SEMUA);
         for (String status : AppConstants.ALUR_STATUS) {
@@ -136,32 +153,34 @@ public class LaporanPanel extends JPanel {
             cmbJenisLayanan.addItem(jenis);
         }
         UIStyle.styleComboBox(cmbJenisLayanan);
+    }
 
-        gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
-        card.add(chkFilterTanggal, gbc);
+    private void addDateFilterControls(JPanel card, GridBagConstraints constraints) {
+        constraints.gridx = 0;
+        constraints.gridy = 0;
+        constraints.gridwidth = 2;
+        card.add(chkFilterTanggal, constraints);
+        constraints.gridwidth = 1;
+        addFilterCell(card, constraints, 0, 1, "Dari Tanggal", spnTanggalMulai);
+        addFilterCell(card, constraints, 2, 1, "Sampai Tanggal", spnTanggalSelesai);
+    }
 
-        gbc.gridwidth = 1;
-        gbc.gridx = 2; gbc.gridy = 0;
-        card.add(UIStyle.createLabel("Status Pesanan", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK), gbc);
-        gbc.gridx = 3;
-        card.add(cmbStatus, gbc);
+    private void addChoiceFilterControls(JPanel card, GridBagConstraints constraints) {
+        addFilterCell(card, constraints, 0, 2, "Status Pesanan", cmbStatus);
+        addFilterCell(card, constraints, 2, 2, "Jenis Layanan", cmbJenisLayanan);
+    }
 
-        gbc.gridx = 0; gbc.gridy = 1;
-        card.add(UIStyle.createLabel("Dari Tanggal", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK), gbc);
-        gbc.gridx = 1;
-        card.add(spnTanggalMulai, gbc);
+    private void addFilterCell(JPanel card, GridBagConstraints constraints,
+            int startColumn, int row, String label, java.awt.Component component) {
+        constraints.gridx = startColumn;
+        constraints.gridy = row;
+        card.add(UIStyle.createLabel(label, UIStyle.FONT_BOLD, UIStyle.TEXT_DARK), constraints);
+        constraints.gridx = startColumn + 1;
+        card.add(component, constraints);
+    }
 
-        gbc.gridx = 2; gbc.gridy = 1;
-        card.add(UIStyle.createLabel("Sampai Tanggal", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK), gbc);
-        gbc.gridx = 3;
-        card.add(spnTanggalSelesai, gbc);
-
-        gbc.gridx = 0; gbc.gridy = 2;
-        card.add(UIStyle.createLabel("Jenis Layanan", UIStyle.FONT_BOLD, UIStyle.TEXT_DARK), gbc);
-        gbc.gridx = 1;
-        card.add(cmbJenisLayanan, gbc);
-
-        JPanel actionGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 10  , 0));
+    private void addFilterActions(JPanel card, GridBagConstraints constraints) {
+        JPanel actionGroup = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         actionGroup.setOpaque(false);
         JButton btnFilter = UIStyle.createPrimaryButton("Terapkan Filter");
         fitButtonWidth(btnFilter);
@@ -170,11 +189,10 @@ public class LaporanPanel extends JPanel {
         btnReset.addActionListener(e -> resetFilter());
         actionGroup.add(btnFilter);
         actionGroup.add(btnReset);
-
-        gbc.gridx = 2; gbc.gridy = 2; gbc.gridwidth = 2;
-        card.add(actionGroup, gbc);
-
-        return card;
+        constraints.gridx = 0;
+        constraints.gridy = 3;
+        constraints.gridwidth = 4;
+        card.add(actionGroup, constraints);
     }
 
     private JSpinner createDateSpinner(Date initialDate) {
@@ -295,21 +313,30 @@ public class LaporanPanel extends JPanel {
                     "Informasi", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
+        JFileChooser chooser = createReportFileChooser(extension, description);
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        File target = ensureFileExtension(chooser.getSelectedFile(), extension);
+        exportReport(exporter, extension, target);
+    }
 
+    private JFileChooser createReportFileChooser(String extension, String description) {
         JFileChooser chooser = new JFileChooser();
         chooser.setDialogTitle("Simpan Laporan (" + extension.toUpperCase() + ")");
         chooser.setFileFilter(new FileNameExtensionFilter(description, extension));
         chooser.setSelectedFile(new File("laporan_laundrypro." + extension));
+        return chooser;
+    }
 
-        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
-            return;
+    private File ensureFileExtension(File target, String extension) {
+        if (target.getName().toLowerCase().endsWith("." + extension)) {
+            return target;
         }
+        return new File(target.getAbsolutePath() + "." + extension);
+    }
 
-        File target = chooser.getSelectedFile();
-        if (!target.getName().toLowerCase().endsWith("." + extension)) {
-            target = new File(target.getAbsolutePath() + "." + extension);
-        }
-
+    private void exportReport(Exportable exporter, String extension, File target) {
         try {
             laporanService.eksporLaporanPembayaran(exporter, daftarPembayaranTerfilter, target);
             JOptionPane.showMessageDialog(this,
