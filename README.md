@@ -66,19 +66,24 @@ PBOL_Kelompok6_LaundryPro/
 
 ## Cara Setup Database (PostgreSQL)
 
-1. Buat database baru di PostgreSQL (misalnya melalui pgAdmin atau `psql`):
+LaundryPro memakai **PostgreSQL**, bukan MySQL/MariaDB. Jika menggunakan Laragon, pastikan paket PostgreSQL sudah terpasang. Bila belum ada, pasang melalui **Menu → Tools → Quick add → PostgreSQL**, lalu jalankan servicenya dari Laragon. Laragon menyediakan PostgreSQL sebagai paket Quick add. [Dokumentasi Laragon](https://laragon.org/docs/quick-add)
+
+1. Pastikan PostgreSQL berjalan dan catat port, nama pengguna, serta password PostgreSQL lokal. Konfigurasi contoh memakai `localhost:5432`; gunakan port aktual jika Laragon menampilkan nilai berbeda.
+2. Buat database baru bernama `laundrypro` di PostgreSQL (misalnya melalui pgAdmin atau `psql`):
    ```sql
    CREATE DATABASE laundrypro;
    ```
-2. Jalankan DDL dan data awal secara berurutan pada database `laundrypro`:
+3. Buka database `laundrypro`, lalu jalankan DDL dan data awal secara berurutan:
    - `database/schema.sql`
    - `database/seed.sql`
-3. Salin `db.properties.example` menjadi `db.properties` di root folder proyek, lalu isi kredensial lokal:
+4. Salin `db.properties.example` menjadi `db.properties` di root folder proyek, lalu isi kredensial PostgreSQL lokal:
    ```properties
    db.url=jdbc:postgresql://localhost:5432/laundrypro
    db.user=postgres
-   db.password=password_postgres_lokal_anda
+   db.password=password_postgresql_lokal_anda
    ```
+
+Jika port PostgreSQL Laragon bukan `5432`, sesuaikan bagian `:5432` pada `db.url`. Jangan isi password MySQL/MariaDB Laragon di sini; aplikasi menghubungkan diri ke server PostgreSQL.
 
 ---
 
